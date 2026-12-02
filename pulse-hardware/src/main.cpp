@@ -11,6 +11,7 @@
 #include <Arduino.h>
 #include <Wire.h>
 
+#include "calibration.h"
 #include "config.h"
 #include "diag/diagnostics.h"
 #include "net/mqtt_link.h"
@@ -54,7 +55,10 @@ void publishCycle() {
   char payload[PAYLOAD_MAX_BYTES];
   const size_t n = telemetry::buildPayload(r, ntp_clock::now(), payload, sizeof(payload));
   if (n == 0) {
-    Serial.println("No valid sensor values, publish skipped");
+    Serial.println(PH_CALIBRATED
+        ? "Nothing to publish: no sensor has a valid value (see the probes line above)"
+        : "Nothing to publish: pH is off until PH_CALIBRATED = true (include/calibration.h)"
+          " and no other sensor has a value");
     return;
   }
   mqtt_link::publishTelemetry(payload, n);

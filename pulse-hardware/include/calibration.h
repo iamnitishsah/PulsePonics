@@ -8,8 +8,10 @@
 // ---------- pH: two-point calibration (Checkpoint 9) ----------
 // Put the probe in each buffer, wait for a stable reading, record the mV.
 // Module: blue PH-4502C-type board on 5 V, Po -> 4.7k / (4.7k+4.7k) divider -> GPIO 34.
-// Placeholders are typical values at GPIO 34 (Po ~2.5 V at pH 7, x2/3 by the divider).
-constexpr bool  PH_CALIBRATED      = false;
+// Current values are APPROXIMATE (about +/-0.5 pH): the offset trimmer was set so
+// pH 7 reads ~1650 mV (BNC shorted or pH 7 buffer), and the slope is the module's
+// typical value. Replace both mV values with real pH 7 / pH 4 buffer readings.
+constexpr bool  PH_CALIBRATED      = true;
 constexpr float PH_CAL_MV_AT_7     = 1650.00f;   // mV in pH 7.00 buffer
 constexpr float PH_CAL_MV_AT_4     = 2020.00f;   // mV in pH 4.00 buffer
 constexpr float PH_CAL_TEMP_C      = 25.0f;      // buffer temperature during calibration

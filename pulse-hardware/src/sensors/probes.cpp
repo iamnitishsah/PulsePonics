@@ -53,7 +53,11 @@ Sample read(float waterTempC) {
 
   // Raw voltages for calibration (copy into docs/calibration-log.csv).
   if (!isnan(s.phMv) || !isnan(s.ecMv)) {
-    Serial.printf("probes: ph_mv=%.1f ec_mv=%.1f water_temp=%.2f\n", s.phMv, s.ecMv, waterTempC);
+    // ph is shown so the offset trimmer can be set while watching it (target 7.0 in pH 7 buffer).
+    Serial.printf("probes: ph_mv=%.1f ph=%.2f ec_mv=%.1f water_temp=%.2f\n", s.phMv, s.ph, s.ecMv, waterTempC);
+    if (PH_CALIBRATED && !isnan(s.ph) && (s.ph < PH_MIN || s.ph > PH_MAX)) {
+      Serial.println("probes: pH out of 0-14, sent as null: turn the offset trimmer until ph_mv is ~1650 in pH 7");
+    }
   }
   return s;
 }
