@@ -1,6 +1,8 @@
 # Wiring
 
-All sensors run on **3V3**. Never connect a sensor or the ADS1115 to 5V/VIN: ESP32 pins are not 5V tolerant, and the ADS1115's inputs must never exceed its own supply.
+Sensors run on **3V3**, except the pH module, which needs **5V**. ESP32 pins are not 5V tolerant (max 3.3 V on any input), so the pH module's `Po` output goes through a voltage divider before GPIO 34.
+
+Board: 38-pin ESP32 DevKit (3V3 top-left, 5V bottom-left). Open `wiring.html` for the drawing.
 
 Unplug USB before changing any wiring.
 
@@ -11,8 +13,10 @@ Unplug USB before changing any wiring.
 | 3V3 | + rail | Powers every sensor |
 | GND | − rail | Common ground for everything |
 | GPIO 4 | DS18B20 DATA | 4.7 kΩ pull-up to 3V3 |
-| GPIO 21 (SDA) | BME280 SDA, ADS1115 SDA | Shared I²C bus |
-| GPIO 22 (SCL) | BME280 SCL, ADS1115 SCL | Shared I²C bus |
+| GPIO 34 | pH module Po, through 4.7k / (2 × 4.7k) divider | ESP32 built-in ADC (ADC1). Input-only pin |
+| 5V | pH module VCC (via breadboard row 51, not a rail) | USB 5 V. Only the pH module uses it |
+| GPIO 21 (SDA) | BME280 SDA | I²C bus |
+| GPIO 22 (SCL) | BME280 SCL | I²C bus |
 | GPIO 2 | Onboard blue LED | Not used by firmware |
 | *(optional)* GPIO 25 | Transistor switching EC board power | Only if probe interference needs it (Checkpoint 11); set `PIN_EC_POWER` in `config.h` |
 
@@ -20,7 +24,6 @@ Unplug USB before changing any wiring.
 
 | Device | Address | Set by |
 |---|---|---|
-| ADS1115 | `0x48` | ADDR pin → GND |
 | BME280 | `0x76` (some boards `0x77`) | SDO pin → GND gives `0x76` |
 
 The firmware prints an I²C scan at every boot. If a device is missing from the scan, check its wiring before debugging code.
@@ -54,32 +57,30 @@ GND ──────────────── Black
 
 At boot the scan prints the chip ID: **`0x60` = BME280**, **`0x58` = BMP280** (no humidity).
 
-## ADS1115 (ADC for pH + EC): Checkpoint 8
+## pH module (blue PH-4502C type): Checkpoint 9
 
-| ADS1115 pin | Connects to |
+Header pins, left to right with the BNC socket at the top: `VCC  GND  GND  Po  V5  T1`.
+
+| Module pin | Connects to |
 |---|---|
-| VDD | 3V3 |
-| GND | GND |
-| SCL | GPIO 22 |
-| SDA | GPIO 21 |
-| ADDR | GND (address `0x48`) |
-| A0 | pH board signal |
-| A1 | EC board signal |
-| A2, A3 | spare (use for the 3V3/GND self-test) |
-| ALRT | not connected |
-
-**Self-test before connecting probes:** A2 → 3V3 should read about 3300 mV, A3 → GND about 0 mV.
-
-## pH board (DFRobot Analog pH Kit V2): Checkpoint 9
-
-| Board pin | Connects to |
-|---|---|
-| + | 3V3 |
-| − | GND |
-| A (signal) | ADS1115 A0 |
+| VCC | ESP32 **5V** |
+| GND (either one) | GND |
+| Po | 4.7 kΩ resistor → divider node |
+| divider node | ESP32 **GPIO 34**, and two 4.7 kΩ in series → GND |
+| V5, T1, side `GND T VCC` socket | not connected |
 | BNC | pH probe |
 
-Output is 0–3.0 V. Keep the probe bulb wet (KCl storage solution) at all times.
+```
+VCC ── 5V
+GND ── GND
+Po ──[4.7 kΩ]──┬── GPIO 34
+             [4.7 kΩ]
+             [4.7 kΩ]
+               │
+              GND
+```
+
+Never connect `Po` straight to GPIO 34: on 5 V it can exceed 3.3 V. The divider (4.7k on top, 9.4k to GND) scales it by 2/3 (pH 7 ≈ 2.5 V at Po ≈ 1.65 V at GPIO 34). Calibration happens at GPIO 34, so the divider ratio needs no code. The blue trimmer sets the offset: in pH 7 buffer, turn it until `ph_mv` reads about 1650. Keep the probe bulb wet (KCl storage solution) at all times.
 
 ## EC board (DFRobot Analog EC Kit V2): Checkpoint 10
 
@@ -87,7 +88,7 @@ Output is 0–3.0 V. Keep the probe bulb wet (KCl storage solution) at all times
 |---|---|
 | + | 3V3 (or the switched supply, see Checkpoint 11) |
 | − | GND |
-| A (signal) | ADS1115 A1 |
+| A (signal) | GPIO 35 (set `PIN_EC = 35` in `config.h`) |
 | BNC | EC probe |
 
 Output is 0–3.4 V.
