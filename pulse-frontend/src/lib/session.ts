@@ -2,7 +2,7 @@
 //
 // - The access token (15 min) lives only in memory.
 // - The refresh token (7 days) lives in localStorage so a reload keeps you
-//   signed in. The frontend (Vercel) and API (EC2) are on different sites,
+//   signed in. The frontend and API may run on different origins,
 //   where third-party cookies are unreliable, which rules out an httpOnly cookie.
 // - The backend rotates refresh tokens and treats reuse of a rotated token as
 //   theft (revoking every session). Tabs share localStorage, so refreshes are

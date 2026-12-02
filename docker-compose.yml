@@ -1,16 +1,16 @@
 # PulsePonics stack. Copy .env.example to .env and fill it in first.
 #
-#   Local:                 docker compose up -d --build
-#   Local + simulator:     docker compose --profile sim up -d --build
-#   EC2 (HTTPS via Caddy): docker compose --profile prod up -d --build
+#   Start:              docker compose up -d --build
+#   Start + simulator:  docker compose --profile sim up -d --build
+#   Stop:               docker compose down        (data is kept in volumes)
 #
-# The frontend is not in this file: run it with `npm run dev` locally, and
-# deploy it to Vercel with VITE_API_URL=https://$API_DOMAIN.
+# Everything runs on this machine. The frontend is not in this file: run it
+# with `npm run dev` in pulse-frontend (it proxies /api to localhost:8080).
 
 name: pulseponics
 
-# Rotate container logs (Docker keeps them forever by default) so they can't
-# fill the EC2 disk: at most 3 x 10 MB per service.
+# Rotate container logs (Docker keeps them forever by default): at most
+# 3 x 10 MB per service.
 x-logging: &default-logging
   driver: json-file
   options:
@@ -22,7 +22,7 @@ services:
     image: mysql:8.4
     restart: unless-stopped
     logging: *default-logging
-    # Small-instance tuning: a t2/t3.micro has 1 GB of RAM.
+    # Kept small: the whole stack runs on a laptop.
     command:
       - --innodb-buffer-pool-size=64M
       - --performance-schema=OFF
@@ -62,7 +62,8 @@ services:
       - ./deploy/mosquitto/entrypoint.sh:/pulse/entrypoint.sh:ro
       - mosquitto-data:/mosquitto/data
     ports:
-      # Public: the ESP32 connects here (MQTT_HOST/MQTT_PORT in secrets.h).
+      # Reachable on your LAN: the ESP32 connects to <this computer's IP>:1883
+      # (MQTT_HOST/MQTT_PORT in pulse-hardware/include/secrets.h).
       - "${MQTT_HOST_PORT:-1883}:1883"
     healthcheck:
       test: ["CMD-SHELL", "mosquitto_sub -h 127.0.0.1 -u \"$$MQTT_BACKEND_USERNAME\" -P \"$$MQTT_BACKEND_PASSWORD\" -t '$$SYS/broker/uptime' -C 1 -W 3 > /dev/null"]
@@ -96,25 +97,9 @@ services:
       CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:5173}
       TRUST_PROXY_HEADERS: ${TRUST_PROXY_HEADERS:-false}
     ports:
-      # Localhost only. On EC2 the public entry point is Caddy (443).
+      # Localhost only: the dashboard reaches it through the Vite dev proxy.
       - "127.0.0.1:${BACKEND_HOST_PORT:-8080}:8080"
 
-  caddy:
-    profiles: ["prod"]
-    image: caddy:2
-    restart: unless-stopped
-    logging: *default-logging
-    depends_on:
-      - backend
-    environment:
-      API_DOMAIN: ${API_DOMAIN:-} # required for this profile; Caddy fails to start without it
-    ports:
-      - "80:80"
-      - "443:443"
-    volumes:
-      - ./deploy/caddy/Caddyfile:/etc/caddy/Caddyfile:ro
-      - caddy-data:/data
-      - caddy-config:/config
 
   simulator:
     profiles: ["sim"]
@@ -134,5 +119,3 @@ services:
 volumes:
   mysql-data:
   mosquitto-data:
-  caddy-data:
-  caddy-config:

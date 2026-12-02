@@ -16,6 +16,6 @@ export function webSocketUrl(token: string) {
 }
 
 // A device counts as live if its latest reading is newer than this. The
-// firmware publishes every 10 s in development and every 30 min when deployed,
+// firmware publishes every 10 s in development and every 30 min in normal use,
 // so allow one missed reading plus a margin before showing "Offline".
 export const STALE_AFTER_MS = 65 * 60 * 1000

@@ -5,7 +5,6 @@
 #
 #   docker compose up -d --build
 #   ./scripts/smoke-test.sh            # against http://localhost:8080
-#   API=https://x.sslip.io ./scripts/smoke-test.sh
 #
 # Creates throwaway users and devices (random suffix). Needs curl, jq and
 # Node 22+ (for the WebSocket check).

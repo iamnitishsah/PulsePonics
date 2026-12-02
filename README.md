@@ -3,13 +3,13 @@
 **Automated real-time hydroponics telemetry and alerting.** An ESP32 reads pH, EC, water temperature and air conditions and publishes them over MQTT. A Python FastAPI backend authenticates devices, stores every reading in MySQL, checks per-device alert thresholds and pushes updates over WebSocket. A React dashboard shows each user their own devices live.
 
 ```text
-ESP32 (DS18B20, BME280, ADS1115 + pH/EC)            React dashboard (Vercel)
+ESP32 (DS18B20 water temp, pH module)              React dashboard (npm run dev)
         │ MQTT 1883, username/password                    │  HTTPS + WSS
         ▼                                                 ▼
-   Mosquitto ──► FastAPI backend ──► MySQL          Caddy (auto-HTTPS)
+   Mosquitto ──► FastAPI backend ──► MySQL          Vite dev proxy :5173
                      │  thresholds → alerts               │
                      └──── WebSocket push ◄───────────────┘
-        └─────────────── docker compose (EC2 or local) ───────────────┘
+        └──────────────── docker compose on this computer ────────────────┘
 ```
 
 ## Repository layout
@@ -18,10 +18,10 @@ ESP32 (DS18B20, BME280, ADS1115 + pH/EC)            React dashboard (Vercel)
 |---|---|
 | `pulse-hardware/` | ESP32 firmware (PlatformIO / C++). Its README defines the MQTT contract. |
 | `pulse-backend/` | FastAPI (Python 3.12) API: auth, devices, ingestion (MQTT + HTTP), thresholds, alerts, WebSocket. Interactive OpenAPI docs at `/docs`. [API reference](pulse-backend/API_DOCUMENTATION.md) |
-| `pulse-frontend/` | React 19 + TypeScript + Tailwind CSS 4 + Recharts dashboard. Deploys to Vercel. |
+| `pulse-frontend/` | React 19 + TypeScript + Tailwind CSS 4 + Recharts dashboard. Runs locally with `npm run dev`. |
 | `pulse-simulator/` | Stand-in for the ESP32 (Go), speaking the exact same MQTT contract. |
-| `deploy/` | Mosquitto config/entrypoint and the Caddyfile. |
-| `docker-compose.yml` | MySQL 8.4, Mosquitto, FastAPI backend, plus optional Caddy (`prod`) and simulator (`sim`). |
+| `deploy/` | Mosquitto config and entrypoint (users + ACL). |
+| `docker-compose.yml` | MySQL 8.4, Mosquitto, FastAPI backend, plus the optional simulator (`sim` profile). |
 | `scripts/smoke-test.sh` | 38 end-to-end checks against a running stack. |
 
 ## Features
@@ -52,7 +52,7 @@ Interactive API documentation is immediately available locally at:
 
 Then sign up in the dashboard, and register a device:
 
-- **Real ESP32:** register its `DEVICE_ID` (default `esp32-hydro-01`), then set `MQTT_HOST` (your Mac's IP or EC2 IP), `MQTT_USER` and `MQTT_PASSWORD` (the `MQTT_DEVICE_*` values from `.env`) in `pulse-hardware/include/secrets.h` and flash it.
+- **Real ESP32:** register its `DEVICE_ID` (`esp32-01` in `config.h`), then set `MQTT_HOST` (this computer's Wi-Fi IP, `ipconfig getifaddr en0` on a Mac), `MQTT_USER` and `MQTT_PASSWORD` (the `MQTT_DEVICE_*` values from `.env`) in `pulse-hardware/include/secrets.h` and flash it.
 - **No hardware:** register `esp32-sim-01`, then `docker compose --profile sim up -d simulator`.
 
 Verify everything end to end at any time:
@@ -61,58 +61,19 @@ Verify everything end to end at any time:
 ./scripts/smoke-test.sh
 ```
 
-## Deploying
+## ESP32 on your local network
 
-The backend stack is deployed on AWS EC2; the frontend is deployed on Vercel.
+The ESP32 talks to the Mosquitto container on this computer, so both must be on the same Wi-Fi network (or the same phone hotspot).
 
-### Live Deployment Configuration
-
-| Component | Target / Host | Details |
-|---|---|---|
-| **EC2 Public IPv4** | `3.26.224.103` | Ubuntu instance running Docker Compose (`prod` profile) |
-| **API Domain** | `3-26-224-103.sslip.io` | Automatic SSL certificate provisioned by Caddy via Let's Encrypt |
-| **API Base URL** | `https://3-26-224-103.sslip.io` | Reverse proxied to backend container (:8080) |
-| **Swagger UI** | `https://3-26-224-103.sslip.io/docs` | Interactive OpenAPI documentation |
-| **MQTT Broker** | `3.26.224.103:1883` | Eclipse Mosquitto with credential authentication & ACLs |
-| **Web Dashboard** | Vercel | React 19 SPA configured with `VITE_API_URL=https://3-26-224-103.sslip.io` |
-
-### EC2 (backend, database, broker)
-
-1. Launch Ubuntu (t3.micro is enough; MySQL is tuned for 1 GB of RAM), attach an **Elastic IP** (`3.26.224.103`), and install Docker.
-2. Security group inbound: **22** (SSH, your IP), **80** and **443** (HTTPS, Let's Encrypt), **1883** (MQTT for the ESP32). Do not open 3306 or 8080 to the internet.
-3. Copy the repo and create `.env` from `.env.example` with strong secrets:
-   ```env
-   API_DOMAIN=3-26-224-103.sslip.io          # your Elastic IP, dots → dashes
-   CORS_ALLOWED_ORIGINS=https://<your-app>.vercel.app,https://<your-app>-*.vercel.app
-   TRUST_PROXY_HEADERS=true
+1. Find this computer's IP: `ipconfig getifaddr en0` (Mac). It changes when you switch networks, so check it again if the ESP32 shows `MQTT FAILED (err -3)`.
+2. In `pulse-hardware/include/secrets.h`:
+   ```cpp
+   #define MQTT_HOST     "192.168.1.50"       // this computer's IP
+   #define MQTT_PORT     1883
+   #define MQTT_USER     "pulse-device"       // MQTT_DEVICE_USERNAME from .env
+   #define MQTT_PASSWORD "<MQTT_DEVICE_PASSWORD from .env>"
    ```
-   [sslip.io](https://sslip.io) resolves `3-26-224-103.sslip.io` directly to `3.26.224.103` without separate DNS configuration.
-4. Start it:
-   ```bash
-   docker compose --profile prod up -d --build
-   curl https://3-26-224-103.sslip.io/api/healthz
-   ```
-   Caddy obtains and renews the certificate automatically.
-
-Deployments are automated via GitHub Actions (`.github/workflows/deploy.yml`): every push to `main` executes unit tests, SSHes into the EC2 instance, rebuilds the stack, runs a health check polling loop, and prunes old images.
-
-### Vercel (frontend)
-
-Import the repository, set **Root Directory** to `pulse-frontend`, and set environment variable:
-```env
-VITE_API_URL=https://3-26-224-103.sslip.io
-```
-`vercel.json` handles client-side routes.
-
-### ESP32 against EC2
-
-In `pulse-hardware/include/secrets.h`:
-```cpp
-#define MQTT_HOST     "3.26.224.103"       // or "3-26-224-103.sslip.io"
-#define MQTT_PORT     1883
-#define MQTT_USER     "pulse-device"       // from .env
-#define MQTT_PASSWORD "<MQTT_DEVICE_PASSWORD>"
-```
+3. If macOS asks whether Docker may accept incoming connections, allow it.
 
 ## Testing
 
@@ -127,18 +88,19 @@ In `pulse-hardware/include/secrets.h`:
 
 | Area | Status |
 |---|---|
-| Cloud Stack (EC2 `3.26.224.103`, Caddy HTTPS, Mosquitto, MySQL 8.4, FastAPI) | Live / Done |
+| Local stack (Docker Compose: Mosquitto, MySQL 8.4, FastAPI) | Done |
 | Backend: FastAPI (Python 3.12), SQLAlchemy 2.0 Asyncio, auth, devices, MQTT + HTTP, thresholds, alerts, WebSocket | Done |
-| Frontend: React 19, TypeScript, Tailwind 4, Recharts, live WebSocket sync, Vercel | Done |
+| Frontend: React 19, TypeScript, Tailwind 4, Recharts, live WebSocket sync | Done |
 | Firmware: DS18B20, Wi-Fi, NTP, MQTT QoS 1 with credentials | Done |
-| Firmware: BME280, ADS1115, pH/EC calibration | Planned (see `pulse-hardware/README.md`) |
+| Firmware: pH module on the ESP32 ADC (GPIO 34) | Wired, needs calibration |
+| Firmware: BME280, EC | Planned (see `pulse-hardware/README.md`) |
 | External notifications (Telegram / email) | Planned |
 | MQTT over TLS (8883) | Planned |
 
 ## Security notes
 
-This is a student-project deployment, sized for a demo:
+This is a student project that runs on one computer:
 
 - MQTT uses username/password over plain TCP on 1883. All devices share one login; the backend enforces device ownership and topic/payload consistency.
-- Refresh tokens live in `localStorage`, because the frontend and API are on different sites. Access tokens stay in memory only.
-- Never commit `.env`, `pulse-hardware/include/secrets.h`, or SSH keys (`*.pem`). Submit code with `git archive`, not a zip of the working folder.
+- Refresh tokens live in `localStorage`. Access tokens stay in memory only.
+- Never commit `.env` or `pulse-hardware/include/secrets.h`. Submit code with `git archive`, not a zip of the working folder.
