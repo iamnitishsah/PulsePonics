@@ -39,7 +39,7 @@ class Decision:
 
 
 def decide(t: Threshold, value: float, open_alert: Optional[Alert]) -> Decision:
-    """Core hysteresis decision logic matching Go decide()."""
+    """Decide whether a reading opens, updates or resolves an alert (with hysteresis)."""
     if not t.enabled:
         if open_alert is not None:
             return Decision(Action.RESOLVE)

@@ -30,7 +30,7 @@ READING_COLUMNS = """id, device_id, ph, ec_ms_cm, water_temp_c, air_temp_c,
 
 
 def bucket_for(duration: timedelta, max_points: int) -> int:
-    """Pick smallest nice bucket that keeps points <= max_points matching Go bucketFor."""
+    """Pick smallest nice bucket that keeps points <= max_points."""
     need = int(math.ceil(duration.total_seconds() / float(max_points - 1)))
     for b in NICE_BUCKETS:
         if b >= need:

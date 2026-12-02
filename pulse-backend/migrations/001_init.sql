@@ -61,7 +61,7 @@ CREATE TABLE IF NOT EXISTS readings (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- One row per (device, metric) the user has customised; missing rows fall
--- back to the defaults in internal/features/alerts/thresholds.go.
+-- back to the defaults in app/schemas/alerts.py (default_thresholds).
 CREATE TABLE IF NOT EXISTS thresholds (
     device_id   VARCHAR(64)  NOT NULL,
     metric      VARCHAR(32)  NOT NULL,

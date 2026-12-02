@@ -10,7 +10,7 @@ logger = logging.getLogger("pulse-backend")
 
 
 def split_statements(sql_content: str) -> List[str]:
-    """Split SQL file into statements ending with ';' on a line, matching Go migrate.go."""
+    """Split SQL file into statements ending with ';' on a line."""
     stmts: List[str] = []
     current: List[str] = []
     for line in sql_content.splitlines():

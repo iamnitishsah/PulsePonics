@@ -28,11 +28,6 @@ wheels/
 .coverage
 htmlcov/
 
-# Build output
-/pulse-backend
-*.test
-*.out
-
 # Editors / OS
 .idea/
 .vscode/

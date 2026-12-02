@@ -19,9 +19,8 @@ ESP32 (DS18B20 water temp, pH module)              React dashboard (npm run dev)
 | `pulse-hardware/` | ESP32 firmware (PlatformIO / C++). Its README defines the MQTT contract. |
 | `pulse-backend/` | FastAPI (Python 3.12) API: auth, devices, ingestion (MQTT + HTTP), thresholds, alerts, WebSocket. Interactive OpenAPI docs at `/docs`. [API reference](pulse-backend/API_DOCUMENTATION.md) |
 | `pulse-frontend/` | React 19 + TypeScript + Tailwind CSS 4 + Recharts dashboard. Runs locally with `npm run dev`. |
-| `pulse-simulator/` | Stand-in for the ESP32 (Go), speaking the exact same MQTT contract. |
 | `deploy/` | Mosquitto config and entrypoint (users + ACL). |
-| `docker-compose.yml` | MySQL 8.4, Mosquitto, FastAPI backend, plus the optional simulator (`sim` profile). |
+| `docker-compose.yml` | MySQL 8.4, Mosquitto, FastAPI backend. |
 | `scripts/smoke-test.sh` | 38 end-to-end checks against a running stack. |
 
 ## Features
@@ -52,8 +51,7 @@ Interactive API documentation is immediately available locally at:
 
 Then sign up in the dashboard, and register a device:
 
-- **Real ESP32:** register its `DEVICE_ID` (`esp32-01` in `config.h`), then set `MQTT_HOST` (this computer's Wi-Fi IP, `ipconfig getifaddr en0` on a Mac), `MQTT_USER` and `MQTT_PASSWORD` (the `MQTT_DEVICE_*` values from `.env`) in `pulse-hardware/include/secrets.h` and flash it.
-- **No hardware:** register `esp32-sim-01`, then `docker compose --profile sim up -d simulator`.
+- Register your ESP32's `DEVICE_ID` (`esp32-01` in `config.h`), then set `MQTT_HOST` (this computer's Wi-Fi IP, `ipconfig getifaddr en0` on a Mac), `MQTT_USER` and `MQTT_PASSWORD` (the `MQTT_DEVICE_*` values from `.env`) in `pulse-hardware/include/secrets.h` and flash it.
 
 Verify everything end to end at any time:
 
