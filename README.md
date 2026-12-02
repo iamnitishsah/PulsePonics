@@ -90,7 +90,7 @@ The ESP32 talks to the Mosquitto container on this computer, so both must be on 
 | Backend: FastAPI (Python 3.12), SQLAlchemy 2.0 Asyncio, auth, devices, MQTT + HTTP, thresholds, alerts, WebSocket | Done |
 | Frontend: React 19, TypeScript, Tailwind 4, Recharts, live WebSocket sync | Done |
 | Firmware: DS18B20, Wi-Fi, NTP, MQTT QoS 1 with credentials | Done |
-| Firmware: pH module on the ESP32 ADC (GPIO 34) | Wired, needs calibration |
+| Firmware: pH module on the ESP32 ADC (GPIO 34) | Working (offset set at pH 7; buffer calibration pending) |
 | Firmware: BME280, EC | Planned (see `pulse-hardware/README.md`) |
 | External notifications (Telegram / email) | Planned |
 | MQTT over TLS (8883) | Planned |
