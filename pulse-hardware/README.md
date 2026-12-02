@@ -81,8 +81,8 @@ pulse-hardware/
 │   ├── sensors/
 │   │   ├── water_temp.h/.cpp      # DS18B20                       ✅ working
 │   │   ├── air.h/.cpp             # BME280                        ⏳ stub (Checkpoint 7)
-│   │   ├── adc.h/.cpp             # ADS1115                       ⏳ stub (Checkpoint 8)
-│   │   └── probes.h/.cpp          # pH + EC via ADS1115           ⏳ math ready, needs adc + calibration
+│   │   ├── adc.h/.cpp             # ESP32 built-in ADC (averaged)  ✅
+│   │   └── probes.h/.cpp          # pH (GPIO 34) + EC              ⏳ pH needs calibration
 │   └── telemetry/
 │       ├── readings.h             # SensorReadings struct (NAN = no value)
 │       └── payload.h/.cpp         # JSON in the backend's POST /readings format
