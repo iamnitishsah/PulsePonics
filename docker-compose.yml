@@ -9,15 +9,27 @@
 
 name: pulseponics
 
+# Rotate container logs (Docker keeps them forever by default) so they can't
+# fill the EC2 disk: at most 3 x 10 MB per service.
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
 services:
   mysql:
     image: mysql:8.4
     restart: unless-stopped
+    logging: *default-logging
     # Small-instance tuning: a t2/t3.micro has 1 GB of RAM.
     command:
       - --innodb-buffer-pool-size=64M
       - --performance-schema=OFF
       - --skip-name-resolve
+      # Binary logs are only for replication/point-in-time restore, which this
+      # single instance doesn't use. Keep 2 days instead of MySQL's default 30.
+      - --binlog-expire-logs-seconds=172800
     environment:
       MYSQL_DATABASE: ${DB_NAME:-pulseponics}
       MYSQL_USER: ${DB_USER:-pulse}
@@ -38,6 +50,7 @@ services:
   mosquitto:
     image: eclipse-mosquitto:2
     restart: unless-stopped
+    logging: *default-logging
     entrypoint: ["/bin/sh", "/pulse/entrypoint.sh"]
     environment:
       MQTT_BACKEND_USERNAME: ${MQTT_BACKEND_USERNAME:-pulse-backend}
@@ -61,6 +74,7 @@ services:
     build: ./pulse-backend
     image: ${BACKEND_IMAGE:-pulseponics-backend:local}
     restart: unless-stopped
+    logging: *default-logging
     depends_on:
       mysql:
         condition: service_healthy
@@ -89,6 +103,7 @@ services:
     profiles: ["prod"]
     image: caddy:2
     restart: unless-stopped
+    logging: *default-logging
     depends_on:
       - backend
     environment:
@@ -105,6 +120,7 @@ services:
     profiles: ["sim"]
     build: ./pulse-simulator
     restart: unless-stopped
+    logging: *default-logging
     depends_on:
       backend:
         condition: service_healthy
