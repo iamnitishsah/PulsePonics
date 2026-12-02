@@ -1,7 +1,6 @@
 #pragma once
-// DFRobot Analog pH Kit V2 (ADS1115 A0) and Analog EC Kit V2 (ADS1115 A1).
-// Status: math and calibration flow ready; returns NAN until adc.cpp is implemented
-// and the *_CALIBRATED flags in include/calibration.h are set.
+// pH module (PH-4502C type, Po via divider on PIN_PH) and EC board (PIN_EC), read by the ESP32 ADC.
+// Values stay NAN (sent as null) until the *_CALIBRATED flags in include/calibration.h are set.
 
 #include <math.h>
 

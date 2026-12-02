@@ -3,7 +3,7 @@
 //
 // main.cpp only orchestrates. The real work lives in:
 //   net/        Wi-Fi, NTP clock, MQTT
-//   sensors/    one module per sensor (DS18B20, BME280, ADS1115, pH/EC probes)
+//   sensors/    one module per sensor (DS18B20, BME280, pH/EC probes on the ESP32 ADC)
 //   telemetry/  JSON payload in the backend's format
 //   diag/       boot diagnostics
 // Settings: include/config.h   Calibration: include/calibration.h   Secrets: include/secrets.h

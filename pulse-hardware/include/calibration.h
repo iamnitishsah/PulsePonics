@@ -7,10 +7,11 @@
 
 // ---------- pH: two-point calibration (Checkpoint 9) ----------
 // Put the probe in each buffer, wait for a stable reading, record the mV.
-// Placeholders below are DFRobot's factory defaults for the Analog pH Kit V2.
+// Module: blue PH-4502C-type board on 5 V, Po -> 4.7k / (4.7k+4.7k) divider -> GPIO 34.
+// Placeholders are typical values at GPIO 34 (Po ~2.5 V at pH 7, x2/3 by the divider).
 constexpr bool  PH_CALIBRATED      = false;
-constexpr float PH_CAL_MV_AT_7     = 1500.00f;   // mV in pH 7.00 buffer
-constexpr float PH_CAL_MV_AT_4     = 2032.44f;   // mV in pH 4.00 buffer
+constexpr float PH_CAL_MV_AT_7     = 1650.00f;   // mV in pH 7.00 buffer
+constexpr float PH_CAL_MV_AT_4     = 2020.00f;   // mV in pH 4.00 buffer
 constexpr float PH_CAL_TEMP_C      = 25.0f;      // buffer temperature during calibration
 
 // ---------- EC: K value (Checkpoint 10) ----------

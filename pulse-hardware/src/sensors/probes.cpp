@@ -29,17 +29,19 @@ bool begin() {
     pinMode(static_cast<uint8_t>(PIN_EC_POWER), OUTPUT);
     ecPower(false);
   }
-  return adc::begin();
+  adc::begin(PIN_PH);
+  adc::begin(PIN_EC);
+  return true;
 }
 
 Sample read(float waterTempC) {
   Sample s;
 
   // pH first, with the EC board switched off (if switching is wired).
-  s.phMv = adc::readMv(ADC_CH_PH);
+  s.phMv = adc::readMv(PIN_PH);
 
   if (EC_POWER_SWITCHED) { ecPower(true); delay(EC_SETTLE_MS); }
-  s.ecMv = adc::readMv(ADC_CH_EC);
+  s.ecMv = adc::readMv(PIN_EC);   // NAN while PIN_EC = -1 (no EC board)
   if (EC_POWER_SWITCHED) ecPower(false);
 
   if (PH_CALIBRATED) {
